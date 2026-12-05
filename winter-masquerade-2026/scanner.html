@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WINTER MASQUERADE 2026 — Gate Scanner</title>
+<meta name="theme-color" content="#07172b">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.0/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<style>
+:root{--bg:#061426;--panel:#0d2541;--panel2:#102f50;--line:#2b506f;--text:#f5f8fc;--muted:#afc2d4;--ice:#8fddff;--good:#66e0a7;--bad:#ff828a;--warn:#ffd184}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#1c4a70 0,#081b32 48%,#030b16 100%);color:var(--text);font:15px/1.5 Inter,system-ui,Segoe UI,Arial,sans-serif;min-height:100vh}.wrap{max-width:960px;margin:auto;padding:22px 16px 50px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}.brand{display:flex;align-items:center;gap:12px}.logo{width:48px;height:48px;border:1px solid #5483a6;border-radius:15px;display:grid;place-items:center;color:var(--ice);font-size:26px}.brand h1{font:700 clamp(19px,4vw,28px) Georgia,serif;letter-spacing:1.5px;margin:0}.brand p{color:var(--muted);margin:2px 0 0;font-size:10px;letter-spacing:2px}.badge{border:1px solid #3f6c8a;color:var(--ice);padding:7px 11px;border-radius:99px;font-size:11px}.card{background:linear-gradient(145deg,#102b49f5,#081a2ff5);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 18px 42px #0005;margin:14px 0}.card h2{margin:0 0 5px;font-size:20px}.muted,.hint{color:var(--muted);font-size:13px}.field{display:block;margin:12px 0}.field label{display:block;font-size:12px;font-weight:700;margin-bottom:5px;color:#dce9f5}.field input{width:100%;background:#06172a;border:1px solid #3b607e;border-radius:10px;padding:12px;color:white;font:inherit;outline:none}.field input:focus{border-color:var(--ice);box-shadow:0 0 0 3px #72ccff20}.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:180px}.btn{border:0;border-radius:11px;padding:12px 16px;background:linear-gradient(100deg,#9fe8ff,#50bce6);color:#041426;font-weight:850;cursor:pointer}.btn.secondary{background:#183b59;border:1px solid #4c7696;color:#eff8ff}.btn:disabled{opacity:.5;cursor:wait}.hide{display:none!important}.note{border:1px dashed #6c8398;border-radius:11px;padding:12px;font-size:12px;color:#d7e4ef;background:#07182b}.scanner-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:14px}.camera{min-height:300px;background:#020b14;border:1px solid #345978;border-radius:14px;overflow:hidden;display:grid;place-items:center}.result{border:1px solid #3c5973;background:#07182a;border-radius:15px;padding:18px;margin-top:14px;min-height:90px}.result strong{font-size:clamp(21px,4vw,30px);letter-spacing:.5px}.result.accepted{border-color:#299a70;background:#0b3029;color:#d1ffec}.result.duplicate,.result.cancelled,.result.invalid,.result.not_sold{border-color:#a34d57;background:#351c26;color:#ffe6e9}.result.pending{border-color:#9b793e;background:#2d271a;color:#ffe9bb}.history{display:flex;flex-direction:column;gap:8px;margin-top:10px}.entry{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 11px;background:#07182a;border:1px solid #294963;border-radius:10px;font-size:12px}.entry span:last-child{font-weight:800}.good{color:var(--good)}.bad{color:var(--bad)}.warning{color:var(--warn)}.footer{text-align:center;color:#8198ad;font-size:11px;margin-top:22px}@media(max-width:760px){.scanner-grid{grid-template-columns:1fr}.card{padding:15px}.camera{min-height:240px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><div class="brand"><div class="logo">❄</div><div><h1>WINTER MASQUERADE</h1><p>UNIFIED ONLINE GATE SCANNER · 2026</p></div></div><span class="badge">LIVE DATABASE</span></header>
+<section class="card" id="loginCard">
+<h2>Xodim kirishi</h2><p class="hint">Faqat maktab tomonidan ruxsat berilgan admin yoki xodim akkaunti kirishi mumkin.</p>
+<div class="row"><div class="field"><label>Email</label><input id="email" type="email" autocomplete="username" placeholder="Ish akkaunti emaili"></div><div class="field"><label>Parol</label><input id="password" type="password" autocomplete="current-password" placeholder="Parol"></div></div>
+<button class="btn" id="loginBtn">KIRISH</button><div id="loginMsg" class="hint" style="margin-top:10px"></div>
+</section>
+<section class="card hide" id="scannerCard">
+<div class="row" style="align-items:center"><div><h2>Kirish nazorati</h2><div class="hint" id="identity"></div></div><button class="btn secondary" id="logoutBtn" style="max-width:130px">Chiqish</button></div>
+<div class="row">
+<div class="field"><label>Kirish nuqtasi nomi</label><input id="device" maxlength="80" value="Kirish-1"></div>
+<div class="field"><label>QR matni (USB skaner / qo‘lda)</label><input id="payload" autocomplete="off" placeholder="WM26|001|XXXXXXXXXX"></div>
+</div>
+<div class="row"><button class="btn" id="checkBtn">CHIPTANI TEKSHIRISH</button><button class="btn secondary" id="cameraBtn">KAMERANI YOQISH</button><button class="btn secondary" id="stopCameraBtn" disabled>TO‘XTATISH</button></div>
+<p class="hint">USB QR skaner klaviatura kabi ishlaydi: QR o‘qilgach Enter yuboradi. Kamera uchun brauzer ruxsatini bering.</p>
+<div class="scanner-grid">
+<div><div id="qrReader" class="camera"><span class="muted">Kamera hali yoqilmagan</span></div></div>
+<div><div id="scanResult" class="result pending"><strong>TAYYOR</strong><div class="hint">QR kodni skanerlang yoki qo‘lda kiriting.</div></div>
+<div class="note" style="margin-top:12px">Bu skaner umumiy onlayn bazadan tekshiradi. Faqat admin tasdiqlagan yoki offline sotilgan va ajratilgan chipta kirishga ruxsat oladi. Bir QR faqat bir marta ishlaydi.</div></div>
+</div>
+<h3 style="margin:22px 0 7px">Ushbu qurilmadagi oxirgi tekshiruvlar</h3><div id="history" class="history"><div class="muted">Hali skan bo‘lmadi.</div></div>
+</section>
+<div class="footer">23 DECEMBER 2026 · 16:00–19:35 · SCHOOL SPORTS HALL<br>QR kodlar umumiy Supabase bazasida tekshiriladi.</div>
+</div>
+<script>
+const SUPABASE_URL="https://fhiazcsqazzdklytqujw.supabase.co";
+const SUPABASE_KEY="sb_publishable_Z3xC7aSwjD7tLxxrlcx4QQ_mHwB7uYH";
+const CHECK_FN=SUPABASE_URL+"/functions/v1/winter-checkin";
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+const $=id=>document.getElementById(id);
+let scanner=null, cameraRunning=false, busy=false, lastPayload="", lastAt=0;
+const history=[];
+function showLogin(text=""){ $("loginMsg").textContent=text; }
+function resultView(kind,title,detail){
+  const box=$("scanResult");box.className="result "+kind;
+  box.innerHTML="<strong>"+escapeHtml(title)+"</strong><div class=\"hint\" style=\"color:inherit;margin-top:5px\">"+escapeHtml(detail||"")+"</div>";
+}
+function escapeHtml(s){return String(s??"").replace(/[&<>\"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));}
+function beep(ok){
+  try{const c=new (window.AudioContext||window.webkitAudioContext)();const o=c.createOscillator();const g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=ok?880:230;g.gain.value=.07;o.start();o.stop(c.currentTime+(ok?.13:.28));o.onended=()=>c.close();}catch(_){}
+  if(navigator.vibrate)navigator.vibrate(ok?[80]:[180,80,180]);
+}
+function addHistory(kind,no,msg){
+  history.unshift({kind,no,msg,time:new Date().toLocaleTimeString("uz-UZ")});history.splice(12);
+  $("history").innerHTML=history.map(x=>"<div class=\"entry\"><span>"+escapeHtml(x.time)+" · "+escapeHtml(x.no||"QR")+"</span><span class=\""+(x.kind==="accepted"?"good":"bad")+"\">"+escapeHtml(x.msg)+"</span></div>").join("");
+}
+async function checkIn(payload){
+  payload=String(payload||"").trim();if(!payload||busy)return;
+  busy=true;$("checkBtn").disabled=true;
+  try{
+    const {data:{session}}=await sb.auth.getSession();
+    if(!session?.access_token)throw new Error("Sessiya tugagan. Qayta kiring.");
+    const res=await fetch(CHECK_FN,{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+session.access_token},body:JSON.stringify({qr_payload:payload,device_label:$("device").value||"Kirish-1"})});
+    const d=await res.json().catch(()=>({}));
+    if(!res.ok||!d.ok)throw new Error(d.error||"Skan tekshiruvi bajarilmadi.");
+    const kind=d.result||"invalid";const label={accepted:"KIRISHGA RUXSAT",duplicate:"TAKRORIY CHIPTA",cancelled:"CHIPTA BEKOR QILINGAN",invalid:"QR TOPILMADI",not_sold:"CHIPTA SOTILMAGAN"}[kind]||"TEKSHIRILDI";
+    resultView(kind,label,(d.message||"")+(d.ticket_no?" · Chipta № "+d.ticket_no:""));
+    addHistory(kind,d.ticket_no||"",label);beep(kind==="accepted");
+  }catch(e){resultView("invalid","XATOLIK",e.message);addHistory("invalid","","XATOLIK");beep(false);}
+  finally{$("payload").value="";$("checkBtn").disabled=false;busy=false;$("payload").focus();}
+}
+$("checkBtn").addEventListener("click",()=>checkIn($("payload").value));
+$("payload").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();checkIn($("payload").value);}});
+async function startCamera(){
+  if(!window.Html5Qrcode){resultView("invalid","QR MODULI YUKLANMADI","Internet/CDN ulanishini tekshiring.");return;}
+  try{
+    scanner=new Html5Qrcode("qrReader");
+    const cams=await Html5Qrcode.getCameras();
+    if(!cams.length)throw new Error("Kamera topilmadi.");
+    const cam=cams.find(x=>/back|rear|environment/i.test(x.label))||cams[0];
+    await scanner.start(cam.id,{fps:10,qrbox:{width:240,height:240},aspectRatio:1.0},(decoded)=>{
+      const now=Date.now();if(decoded===lastPayload)return;lastPayload=decoded;lastAt=now;checkIn(decoded);
+    },()=>{});
+    cameraRunning=true;$("cameraBtn").disabled=true;$("stopCameraBtn").disabled=false;
+  }catch(e){resultView("invalid","KAMERA OCHILMADI",e.message||"Brauzer kamera ruxsatini tekshiring.");if(scanner){try{await scanner.clear();}catch(_){}}scanner=null;}
+}
+async function stopCamera(){
+  if(scanner&&cameraRunning){try{await scanner.stop();await scanner.clear();}catch(_){}}
+  scanner=null;cameraRunning=false;$("cameraBtn").disabled=false;$("stopCameraBtn").disabled=true;
+  $("qrReader").innerHTML="<span class=\"muted\">Kamera to‘xtatildi</span>";
+}
+$("cameraBtn").addEventListener("click",startCamera);$("stopCameraBtn").addEventListener("click",stopCamera);
+$("loginBtn").addEventListener("click",async()=>{
+  $("loginBtn").disabled=true;showLogin("Tekshirilmoqda…");
+  try{
+    const {error}=await sb.auth.signInWithPassword({email:$("email").value,password:$("password").value});
+    if(error)throw error;
+    const {data:{user}}=await sb.auth.getUser();
+    $("identity").textContent="Ulandi: "+(user?.email||"xodim")+" · Onlayn";
+    $("loginCard").classList.add("hide");$("scannerCard").classList.remove("hide");$("payload").focus();
+    resultView("pending","TAYYOR","QR kodni skanerlang.");
+  }catch(e){showLogin("Kirish amalga oshmadi. Admin/xodim ruxsatini tekshiring.");}
+  finally{$("loginBtn").disabled=false;}
+});
+$("logoutBtn").addEventListener("click",async()=>{await stopCamera();await sb.auth.signOut();$("scannerCard").classList.add("hide");$("loginCard").classList.remove("hide");showLogin("Tizimdan chiqdingiz.");});
+(async()=>{const saved=localStorage.getItem("wm_gate_device");if(saved)$("device").value=saved;$("device").addEventListener("change",()=>localStorage.setItem("wm_gate_device",$("device").value));const {data:{session}}=await sb.auth.getSession();if(session){const {data:{user}}=await sb.auth.getUser();$("identity").textContent="Ulandi: "+(user?.email||"xodim")+" · Onlayn";$("loginCard").classList.add("hide");$("scannerCard").classList.remove("hide");}})();
+</script>
+</body>
+</html>
